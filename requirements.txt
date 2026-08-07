@@ -1,0 +1,32 @@
+# Core Cryptography
+pycryptodome==3.19.0
+cryptography==41.0.7
+
+# FUSE virtual filesystem (only needed for `cryptbox mount`)
+# macOS: install macFUSE from https://osxfuse.github.io first
+# Linux: install libfuse2 (e.g. `sudo apt-get install libfuse2`) first
+fusepy==3.0.1
+
+# Web Dashboard (Flask GUI) - gui/dashboard.py
+flask==3.0.3
+flask-cors==4.0.1
+gunicorn==22.0.0
+
+# Utilities
+click==8.1.7
+colorama==0.4.6
+python-dotenv==1.0.0
+
+# JSON handling
+jsonschema==4.20.0
+
+# Progress bars and CLI
+tqdm==4.66.1
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Type hints
+typing-extensions==4.9.0

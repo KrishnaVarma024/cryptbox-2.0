@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cryptbox 2.0 — Live Demo</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="Cryptbox 2.0 - client-side AES-256-GCM encryption demo. Runs entirely in your browser, byte-compatible with the Python CLI and Flask dashboard." />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-1: #0b0b0d;
+        --bg-2: #0f1221;
+        --muted: #9aa3b2;
+        --accent-a: #ff6a88;
+        --accent-b: #5b8cff;
+        --success: #22c55e;
+        --danger: #ff6b6b;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: radial-gradient(1200px 600px at 85% 10%, rgba(255,106,136,0.08), transparent 6%),
+          radial-gradient(900px 400px at 10% 80%, rgba(91,140,255,0.06), transparent 8%),
+          linear-gradient(180deg, var(--bg-1), var(--bg-2));
+        color: #e6eef8;
+      }
+      .wrap {
+        max-width: 900px;
+        margin: 36px auto;
+        padding: 28px;
+        border-radius: 14px;
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+        box-shadow: 0 30px 80px rgba(2,6,23,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+        border: 1px solid rgba(255,255,255,0.03);
+      }
+      header { margin-bottom: 20px; }
+      header h1 { font-size: 26px; margin: 0; font-weight: 800; letter-spacing: -0.4px; }
+      header p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 12px; color: var(--success); border: 1px solid rgba(34,197,94,0.35);
+        background: rgba(34,197,94,0.08); padding: 4px 10px; border-radius: 999px; margin-top: 10px;
+      }
+      .card {
+        background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.015));
+        border-radius: 12px; padding: 18px; border: 1px solid rgba(255,255,255,0.03);
+        margin-top: 16px;
+      }
+      .section-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+      .muted { color: var(--muted); font-size: 13px; }
+      .form-row { display: flex; gap: 10px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+      .form-row label { width: 100px; color: var(--muted); font-size: 13px; }
+      input[type="password"], input[type="text"] {
+        background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.08);
+        padding: 10px 12px; border-radius: 8px; color: #e6eef8; outline: none; flex: 1; min-width: 160px;
+        font-size: 13px;
+      }
+      input[type="file"] { color: var(--muted); font-size: 13px; }
+      .btn {
+        background: linear-gradient(90deg, var(--accent-b), var(--accent-a));
+        border: none; color: white; padding: 10px 16px; border-radius: 10px;
+        cursor: pointer; font-weight: 700; font-size: 13px;
+      }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+      .btn.ghost {
+        background: transparent; color: var(--muted); border: 1px solid rgba(255,255,255,0.1);
+        font-weight: 600;
+      }
+      .status { font-size: 13px; margin-top: 8px; min-height: 18px; }
+      .status.ok { color: var(--success); }
+      .status.err { color: var(--danger); }
+      pre {
+        background: rgba(0,8,20,0.5); color: #9be6ff; padding: 12px; border-radius: 8px;
+        max-height: 220px; overflow: auto; font-size: 12px; border: 1px solid rgba(91,140,255,0.08);
+      }
+      table { width: 100%; font-size: 13px; border-collapse: collapse; }
+      td { padding: 4px 0; color: var(--muted); }
+      td b { color: #e6eef8; font-weight: 600; }
+      a { color: #9ec3ff; }
+      footer { margin-top: 20px; text-align: center; color: var(--muted); font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Cryptbox 2.0 — Live Demo</h1>
+        <p>
+          Client-side AES-256-GCM file encryption, running entirely in your browser via the
+          Web Crypto API. This page never talks to a server — nothing you encrypt here ever
+          leaves your machine.
+        </p>
+        <span class="badge">&#9679; 100% client-side · no uploads · no backend</span>
+      </header>
+
+      <div class="card">
+        <div class="section-title">Encrypt a file</div>
+        <div class="muted">
+          Pick any file and a password. It's encrypted in memory with AES-256-GCM
+          (key derived via PBKDF2-HMAC-SHA256, 100,000 iterations) and downloaded as
+          <code>&lt;filename&gt;.enc</code>.
+        </div>
+        <div class="form-row">
+          <label>File</label>
+          <input id="encFile" type="file" />
+        </div>
+        <div class="form-row">
+          <label>Password</label>
+          <input id="encPassword" type="password" placeholder="Choose a strong password" />
+        </div>
+        <div class="form-row">
+          <button class="btn" id="encryptBtn" onclick="doEncrypt()">Encrypt & download</button>
+        </div>
+        <div id="encStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Decrypt a file</div>
+        <div class="muted">
+          Pick a <code>.enc</code> file produced by this page (or by the real Python
+          <code>FileEncryptor</code> in the repo — the container format is byte-identical)
+          and the password it was encrypted with.
+        </div>
+        <div class="form-row">
+          <label>Encrypted file</label>
+          <input id="decFile" type="file" accept=".enc" />
+        </div>
+        <div class="form-row">
+          <label>Password</label>
+          <input id="decPassword" type="password" placeholder="Password used to encrypt" />
+        </div>
+        <div class="form-row">
+          <button class="btn" id="decryptBtn" onclick="doDecrypt()">Decrypt & download</button>
+        </div>
+        <div id="decStatus" class="status"></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title">How this works</div>
+        <div class="muted" style="margin-bottom:10px">
+          This demo reimplements exactly one module of the full project —
+          <code>cryptbox/encryption.py</code> — using the browser's native
+          <code>crypto.subtle</code> instead of PyCryptodome. Same algorithm, same
+          parameters, same on-disk container format:
+        </div>
+        <table>
+          <tr><td>Cipher</td><td><b>AES-256-GCM</b> (authenticated encryption)</td></tr>
+          <tr><td>Key derivation</td><td><b>PBKDF2-HMAC-SHA256</b>, 100,000 iterations, 32-byte key</td></tr>
+          <tr><td>Salt</td><td><b>16 random bytes</b>, unique per file</td></tr>
+          <tr><td>Nonce / IV</td><td><b>12 random bytes</b>, unique per file</td></tr>
+          <tr><td>Auth tag</td><td><b>16 bytes</b>, verified on decrypt (tamper-evident)</td></tr>
+          <tr><td>File layout</td><td><code>[salt(16)][nonce(12)][tag(16)][ciphertext]</code></td></tr>
+        </table>
+        <div class="muted" style="margin-top:10px">
+          The full project — RSA-2048 key management, RSA-encrypted secure sharing between
+          users, RSA-PSS digital signatures, encrypted metadata, a FUSE-mounted virtual
+          encrypted drive, a CLI, and this same encryption flow behind a Flask dashboard — is
+          on <a href="https://github.com/" id="repoLink">GitHub</a>. Clone it and run
+          <code>python gui/dashboard.py</code> for the full experience.
+        </div>
+      </div>
+
+      <div class="card" id="debugCard" style="display:none">
+        <div class="section-title">Debug</div>
+        <pre id="debugOut"></pre>
+      </div>
+
+      <footer>
+        Cryptbox 2.0 &middot; published at IEEE ICSFT 2026 &middot; MIT License
+      </footer>
+    </div>
+
+    <script>
+      const SALT_SIZE = 16;
+      const NONCE_SIZE = 12;
+      const TAG_SIZE = 16;
+      const PBKDF2_ITERATIONS = 100000;
+      const KEY_LENGTH_BITS = 256;
+
+      function setStatus(el, msg, cls) {
+        el.textContent = msg;
+        el.className = "status" + (cls ? " " + cls : "");
+      }
+
+      function debug(obj) {
+        const card = document.getElementById("debugCard");
+        const out = document.getElementById("debugOut");
+        card.style.display = "block";
+        out.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+      }
+
+      function concatBytes(...arrays) {
+        const total = arrays.reduce((n, a) => n + a.length, 0);
+        const result = new Uint8Array(total);
+        let offset = 0;
+        for (const a of arrays) {
+          result.set(a, offset);
+          offset += a.length;
+        }
+        return result;
+      }
+
+      async function deriveAesKey(password, salt, usage) {
+        const enc = new TextEncoder();
+        const baseKey = await crypto.subtle.importKey(
+          "raw",
+          enc.encode(password),
+          "PBKDF2",
+          false,
+          ["deriveKey"]
+        );
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt, iterations: PBKDF2_ITERATIONS, hash: "SHA-256" },
+          baseKey,
+          { name: "AES-GCM", length: KEY_LENGTH_BITS },
+          false,
+          [usage]
+        );
+      }
+
+      async function encryptBytes(plaintextBytes, password) {
+        const salt = crypto.getRandomValues(new Uint8Array(SALT_SIZE));
+        const nonce = crypto.getRandomValues(new Uint8Array(NONCE_SIZE));
+        const key = await deriveAesKey(password, salt, "encrypt");
+
+        const ctWithTag = new Uint8Array(
+          await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, key, plaintextBytes)
+        );
+
+        const tag = ctWithTag.slice(ctWithTag.length - TAG_SIZE);
+        const ciphertext = ctWithTag.slice(0, ctWithTag.length - TAG_SIZE);
+
+        return concatBytes(salt, nonce, tag, ciphertext);
+      }
+
+      async function decryptBytes(encryptedBytes, password) {
+        if (encryptedBytes.length < SALT_SIZE + NONCE_SIZE + TAG_SIZE) {
+          throw new Error("File is too small to be a valid Cryptbox container");
+        }
+        const salt = encryptedBytes.slice(0, SALT_SIZE);
+        const nonce = encryptedBytes.slice(SALT_SIZE, SALT_SIZE + NONCE_SIZE);
+        const tag = encryptedBytes.slice(SALT_SIZE + NONCE_SIZE, SALT_SIZE + NONCE_SIZE + TAG_SIZE);
+        const ciphertext = encryptedBytes.slice(SALT_SIZE + NONCE_SIZE + TAG_SIZE);
+
+        const key = await deriveAesKey(password, salt, "decrypt");
+        const ctWithTag = concatBytes(ciphertext, tag);
+
+        try {
+          const plaintext = await crypto.subtle.decrypt(
+            { name: "AES-GCM", iv: nonce, tagLength: 128 },
+            key,
+            ctWithTag
+          );
+          return new Uint8Array(plaintext);
+        } catch (e) {
+          throw new Error("Decryption failed - wrong password or corrupted file");
+        }
+      }
+
+      function downloadBytes(bytes, filename) {
+        const blob = new Blob([bytes], { type: "application/octet-stream" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function readFileAsBytes(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(new Uint8Array(reader.result));
+          reader.onerror = reject;
+          reader.readAsArrayBuffer(file);
+        });
+      }
+
+      async function doEncrypt() {
+        const fileInput = document.getElementById("encFile");
+        const password = document.getElementById("encPassword").value;
+        const status = document.getElementById("encStatus");
+        const btn = document.getElementById("encryptBtn");
+
+        if (!fileInput.files.length) return setStatus(status, "Choose a file first.", "err");
+        if (!password) return setStatus(status, "Enter a password.", "err");
+
+        btn.disabled = true;
+        setStatus(status, "Encrypting in your browser...");
+        try {
+          const file = fileInput.files[0];
+          const plaintext = await readFileAsBytes(file);
+          const encrypted = await encryptBytes(plaintext, password);
+          downloadBytes(encrypted, file.name + ".enc");
+          setStatus(status, `Encrypted ${file.name} -> ${file.name}.enc (${encrypted.length} bytes).`, "ok");
+        } catch (e) {
+          setStatus(status, "Encryption failed: " + e.message, "err");
+          debug(String(e));
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      async function doDecrypt() {
+        const fileInput = document.getElementById("decFile");
+        const password = document.getElementById("decPassword").value;
+        const status = document.getElementById("decStatus");
+        const btn = document.getElementById("decryptBtn");
+
+        if (!fileInput.files.length) return setStatus(status, "Choose a .enc file first.", "err");
+        if (!password) return setStatus(status, "Enter the password.", "err");
+
+        btn.disabled = true;
+        setStatus(status, "Decrypting in your browser...");
+        try {
+          const file = fileInput.files[0];
+          const encrypted = await readFileAsBytes(file);
+          const plaintext = await decryptBytes(encrypted, password);
+          const outName = file.name.endsWith(".enc") ? file.name.slice(0, -4) : file.name + ".decrypted";
+          downloadBytes(plaintext, outName);
+          setStatus(status, `Decrypted ${file.name} -> ${outName} (${plaintext.length} bytes).`, "ok");
+        } catch (e) {
+          setStatus(status, e.message || "Decryption failed.", "err");
+          debug(String(e));
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      (function fixRepoLink() {
+        const link = document.getElementById("repoLink");
+        if (location.hostname.endsWith("github.io")) {
+          const owner = location.hostname.split(".")[0];
+          const repo = location.pathname.split("/").filter(Boolean)[0];
+          if (owner && repo) link.href = `https://github.com/${owner}/${repo}`;
+        }
+      })();
+    </script>
+  </body>
+</html>
