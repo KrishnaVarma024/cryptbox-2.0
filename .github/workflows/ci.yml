@@ -56,8 +56,12 @@ jobs:
 
       - name: Boot the dashboard and hit the API
         run: |
+          mkdir -p "$HOME"
           FLASK_DEBUG=0 python gui/dashboard.py &
-          sleep 3
+          for i in $(seq 1 10); do
+            curl -sf http://localhost:5000/api/status && break
+            sleep 1
+          done
           curl -sf http://localhost:5000/api/status
           curl -sf -X POST http://localhost:5000/api/initialize \
             -H "Content-Type: application/json" \

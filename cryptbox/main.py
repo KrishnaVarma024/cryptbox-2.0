@@ -83,8 +83,8 @@ def init(key_size, mount_point, storage):
             return
     
     # Create directories
-    cryptbox_cli.config_dir.mkdir(exist_ok=True)
-    cryptbox_cli.key_dir.mkdir(exist_ok=True)
+    cryptbox_cli.config_dir.mkdir(exist_ok=True, parents=True)
+    cryptbox_cli.key_dir.mkdir(exist_ok=True, parents=True)
     
     # Generate RSA keys
     print(f"{Fore.CYAN}1. Generating RSA keys ({key_size} bits)...")

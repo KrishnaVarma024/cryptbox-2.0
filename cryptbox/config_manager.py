@@ -31,7 +31,11 @@ class ConfigManager:
         """
         if config_path is None:
             config_dir = Path.home() / ".cryptbox"
-            config_dir.mkdir(exist_ok=True)
+            # parents=True: if $HOME itself doesn't exist yet (e.g. a fresh
+            # CI container, or a first-run environment), mkdir(exist_ok=True)
+            # alone raises FileNotFoundError on the missing parent and takes
+            # down the whole process at import time.
+            config_dir.mkdir(exist_ok=True, parents=True)
             config_path = config_dir / "config.json"
         
         self.config_path = Path(config_path)
